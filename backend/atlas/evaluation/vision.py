@@ -135,7 +135,14 @@ def evaluate_detection(ground_truth, detections):
     }
 
 
-def evaluate_vision(split="test", resolution=640, confidence=0.25, variant="baseline", reuse=False):
+def evaluate_vision(
+    split="test",
+    resolution=640,
+    confidence=0.25,
+    variant="baseline",
+    reuse=False,
+    training="none; pretrained weights",
+):
     import trackeval
 
     root = DATASETS / "ua-detrac"
@@ -347,7 +354,7 @@ def evaluate_vision(split="test", resolution=640, confidence=0.25, variant="base
             "official_partition": "test" if split == "test" else "train (validation only)",
             "sequences": list(sequence_frames),
             "frames_per_sequence": {s: len(f) for s, f in sequence_frames.items()},
-            "training": "none; pretrained weights",
+            "training": training,
             "selection": manifest["protocol"],
         },
         scope="Real annotated traffic, predeclared UA-DETRAC subset. Not a full UA-DETRAC challenge score or its PR-MOTA protocol.",
