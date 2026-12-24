@@ -1,4 +1,1 @@
-import { Landing } from "@/components/landing";
-export default function Page() {
-  return <Landing />;
-}
+export { default, metadata } from "./perception/page";

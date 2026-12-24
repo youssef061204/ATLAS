@@ -1,0 +1,130 @@
+{
+ "models": [
+  {
+   "id": "pretrained",
+   "name": "Pretrained",
+   "about": "YOLO11n trained on COCO, used as downloaded",
+   "weights": "yolo11n.pt",
+   "imgsz": 640
+  },
+  {
+   "id": "trained",
+   "name": "Fine-tuned",
+   "about": "The same network trained on 43 UA-DETRAC sequences",
+   "weights": "datasets/detector-runs/n640-default/weights/best.pt",
+   "imgsz": 640
+  }
+ ],
+ "tracker": {
+  "kind": "botsort",
+  "floor": 0.05,
+  "settings": {
+   "new_track_thresh": 0.6,
+   "track_high_thresh": 0.5
+  }
+ },
+ "scenes": [
+  {
+   "id": "i495",
+   "title": "Fast motorway",
+   "place": "I-495, Maryland",
+   "condition": "Day",
+   "file": "datasets/public-footage/i495.webm",
+   "fps": 30,
+   "start": 0,
+   "seconds": 30,
+   "size": [
+    1280,
+    720
+   ],
+   "credit": {
+    "by": "G. Edward Johnson",
+    "license": "CC BY 4.0",
+    "url": "https://commons.wikimedia.org/wiki/File:I495_towards_i270_spur_from_bradley_blvd_20201123_171152609.webm"
+   },
+   "plan": {
+    "matrix": [
+     -0.0,
+     0.06490957,
+     -67.17369503,
+     -0.03708461,
+     -0.050667,
+     30.66255554,
+     -0.0,
+     -0.00397837,
+     1.0
+    ],
+    "length": 150,
+    "width": 44
+   }
+  },
+  {
+   "id": "e18",
+   "title": "Dense traffic",
+   "place": "E18 at Lysaker, Oslo",
+   "condition": "Day",
+   "file": "datasets/public-footage/e18.ogv",
+   "fps": 30,
+   "start": 0,
+   "seconds": 30,
+   "size": [
+    1280,
+    720
+   ],
+   "credit": {
+    "by": "Kjetil_r",
+    "license": "Public domain",
+    "url": "https://commons.wikimedia.org/wiki/File:E18-Lysaker_(02).ogv"
+   }
+  },
+  {
+   "id": "night",
+   "title": "Unlit road",
+   "place": "San Francisco",
+   "condition": "Night",
+   "file": "datasets/public-footage/night.webm",
+   "fps": 30,
+   "start": 20,
+   "seconds": 30,
+   "size": [
+    1280,
+    720
+   ],
+   "credit": {
+    "by": "Editor",
+    "license": "CC BY 3.0",
+    "url": "https://commons.wikimedia.org/wiki/File:Cars_driving_at_night.webm"
+   }
+  },
+  {
+   "id": "detrac-day",
+   "title": "Labelled: day",
+   "place": "UA-DETRAC MVI_40701",
+   "condition": "Day",
+   "dataset": "datasets/ua-detrac/test/MVI_40701",
+   "fps": 25,
+   "start": 0,
+   "seconds": 24
+  },
+  {
+   "id": "detrac-night",
+   "title": "Labelled: night",
+   "place": "UA-DETRAC MVI_40793",
+   "condition": "Night",
+   "dataset": "datasets/detrac-conditions/night/ua-detrac/test/MVI_40793",
+   "fps": 25,
+   "start": 0,
+   "seconds": 24
+  },
+  {
+   "id": "detrac-rain",
+   "title": "Labelled: rain",
+   "place": "UA-DETRAC MVI_40864",
+   "condition": "Rain",
+   "dataset": "datasets/detrac-conditions/rain/ua-detrac/test/MVI_40864",
+   "fps": 25,
+   "start": 0,
+   "seconds": 24
+  }
+ ]
+}
