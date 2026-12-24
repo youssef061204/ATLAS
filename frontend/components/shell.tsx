@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 const links = [
+  ["/", "Compare detectors", Radar],
   ["/reality", "Traffic video", ScanLine],
   ["/cities", "Explore cities", CircleDot],
   ["/calibration", "Twin validation", Activity],
