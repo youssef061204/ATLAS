@@ -1,0 +1,14 @@
+{
+  "written": "2026-12-24, before any fine-tuned model was evaluated outside validation",
+  "selection": "Highest validation mAP50-95 among the 30-epoch, seed 0 runs. Resolution and model size first, then augmentation at that configuration, then seeds 1 and 2 of the winner. Test footage is never used to choose anything.",
+  "regression_sets": {
+    "test": ["MVI_39031", "MVI_39211", "MVI_40701"],
+    "night": ["MVI_40772", "MVI_40793"],
+    "rain": ["MVI_40864", "MVI_40892"]
+  },
+  "final_set": {
+    "sequences": ["MVI_40901", "MVI_39501", "MVI_39311", "MVI_40711"],
+    "rule": "The first four of the 33 official test sequences not listed above, ordered by sha256('atlas-final-2026-12-24:' + name). No frame was looked at first.",
+    "use": "One evaluation each of the pretrained baseline and the chosen model, after everything else is frozen."
+  }
+}
