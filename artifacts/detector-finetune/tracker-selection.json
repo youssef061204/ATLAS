@@ -1,0 +1,360 @@
+{
+ "weights_sha256": "aa917f2e07bcb76aed49d61157fb910397479a30db27c50ca98e08f16f2e828d",
+ "imgsz": 640,
+ "clips": [
+  "MVI_20062",
+  "MVI_40191",
+  "MVI_40732",
+  "MVI_40981",
+  "MVI_63525"
+ ],
+ "frames_per_clip": 500,
+ "selection": "highest HOTA on validation clips",
+ "rows": [
+  {
+   "name": "BoT-SORT, best ByteTrack settings",
+   "tracker": "botsort",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.6,
+    "track_high_thresh": 0.5,
+    "track_buffer": 30,
+    "match_thresh": 0.8
+   },
+   "HOTA": 0.811,
+   "DetA": 0.7842,
+   "AssA": 0.8393,
+   "IDF1": 0.9364,
+   "MOTA": 0.8698,
+   "IDSW": 5.0,
+   "Frag": 3.0
+  },
+  {
+   "name": "BoT-SORT, default",
+   "tracker": "botsort",
+   "detection_floor": 0.05,
+   "settings": {},
+   "HOTA": 0.7837,
+   "DetA": 0.731,
+   "AssA": 0.8409,
+   "IDF1": 0.9019,
+   "MOTA": 0.7873,
+   "IDSW": 7.0,
+   "Frag": 3.0
+  },
+  {
+   "name": "new 0.6, high 0.5, buffer 30, match 0.8",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.6,
+    "track_high_thresh": 0.5,
+    "track_buffer": 30,
+    "match_thresh": 0.8
+   },
+   "HOTA": 0.7589,
+   "DetA": 0.7271,
+   "AssA": 0.7941,
+   "IDF1": 0.9147,
+   "MOTA": 0.8254,
+   "IDSW": 6.0,
+   "Frag": 54.0
+  },
+  {
+   "name": "new 0.6, high 0.5, buffer 60, match 0.8",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.6,
+    "track_high_thresh": 0.5,
+    "track_buffer": 60,
+    "match_thresh": 0.8
+   },
+   "HOTA": 0.7587,
+   "DetA": 0.7267,
+   "AssA": 0.7941,
+   "IDF1": 0.9145,
+   "MOTA": 0.8248,
+   "IDSW": 6.0,
+   "Frag": 54.0
+  },
+  {
+   "name": "new 0.6, high 0.5, buffer 30, match 0.9",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.6,
+    "track_high_thresh": 0.5,
+    "track_buffer": 30,
+    "match_thresh": 0.9
+   },
+   "HOTA": 0.7565,
+   "DetA": 0.724,
+   "AssA": 0.7925,
+   "IDF1": 0.9123,
+   "MOTA": 0.8201,
+   "IDSW": 6.0,
+   "Frag": 53.0
+  },
+  {
+   "name": "new 0.6, high 0.5, buffer 60, match 0.9",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.6,
+    "track_high_thresh": 0.5,
+    "track_buffer": 60,
+    "match_thresh": 0.9
+   },
+   "HOTA": 0.756,
+   "DetA": 0.7232,
+   "AssA": 0.7925,
+   "IDF1": 0.9118,
+   "MOTA": 0.8189,
+   "IDSW": 6.0,
+   "Frag": 53.0
+  },
+  {
+   "name": "new 0.6, high 0.25, buffer 60, match 0.8",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.6,
+    "track_high_thresh": 0.25,
+    "track_buffer": 60,
+    "match_thresh": 0.8
+   },
+   "HOTA": 0.7549,
+   "DetA": 0.7185,
+   "AssA": 0.795,
+   "IDF1": 0.9096,
+   "MOTA": 0.8119,
+   "IDSW": 4.0,
+   "Frag": 55.0
+  },
+  {
+   "name": "new 0.6, high 0.25, buffer 30, match 0.8",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.6,
+    "track_high_thresh": 0.25,
+    "track_buffer": 30,
+    "match_thresh": 0.8
+   },
+   "HOTA": 0.7545,
+   "DetA": 0.7179,
+   "AssA": 0.7949,
+   "IDF1": 0.9092,
+   "MOTA": 0.811,
+   "IDSW": 4.0,
+   "Frag": 55.0
+  },
+  {
+   "name": "new 0.6, high 0.25, buffer 30, match 0.9",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.6,
+    "track_high_thresh": 0.25,
+    "track_buffer": 30,
+    "match_thresh": 0.9
+   },
+   "HOTA": 0.7429,
+   "DetA": 0.6996,
+   "AssA": 0.7909,
+   "IDF1": 0.896,
+   "MOTA": 0.78,
+   "IDSW": 6.0,
+   "Frag": 53.0
+  },
+  {
+   "name": "new 0.6, high 0.25, buffer 60, match 0.9",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.6,
+    "track_high_thresh": 0.25,
+    "track_buffer": 60,
+    "match_thresh": 0.9
+   },
+   "HOTA": 0.7424,
+   "DetA": 0.6996,
+   "AssA": 0.7899,
+   "IDF1": 0.8955,
+   "MOTA": 0.7798,
+   "IDSW": 8.0,
+   "Frag": 54.0
+  },
+  {
+   "name": "current: weak detections removed first",
+   "tracker": "bytetrack",
+   "detection_floor": 0.25,
+   "settings": {},
+   "HOTA": 0.738,
+   "DetA": 0.6898,
+   "AssA": 0.7916,
+   "IDF1": 0.8833,
+   "MOTA": 0.7554,
+   "IDSW": 18.0,
+   "Frag": 68.0
+  },
+  {
+   "name": "new 0.4, high 0.25, buffer 30, match 0.8",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.4,
+    "track_high_thresh": 0.25,
+    "track_buffer": 30,
+    "match_thresh": 0.8
+   },
+   "HOTA": 0.7367,
+   "DetA": 0.6869,
+   "AssA": 0.7921,
+   "IDF1": 0.8818,
+   "MOTA": 0.7505,
+   "IDSW": 12.0,
+   "Frag": 54.0
+  },
+  {
+   "name": "new 0.4, high 0.25, buffer 60, match 0.8",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.4,
+    "track_high_thresh": 0.25,
+    "track_buffer": 60,
+    "match_thresh": 0.8
+   },
+   "HOTA": 0.7348,
+   "DetA": 0.683,
+   "AssA": 0.7925,
+   "IDF1": 0.879,
+   "MOTA": 0.7437,
+   "IDSW": 12.0,
+   "Frag": 54.0
+  },
+  {
+   "name": "weak detections kept",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {},
+   "HOTA": 0.7273,
+   "DetA": 0.67,
+   "AssA": 0.7916,
+   "IDF1": 0.8701,
+   "MOTA": 0.72,
+   "IDSW": 15.0,
+   "Frag": 58.0
+  },
+  {
+   "name": "new 0.25, high 0.25, buffer 30, match 0.8",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.25,
+    "track_high_thresh": 0.25,
+    "track_buffer": 30,
+    "match_thresh": 0.8
+   },
+   "HOTA": 0.7273,
+   "DetA": 0.67,
+   "AssA": 0.7916,
+   "IDF1": 0.8701,
+   "MOTA": 0.72,
+   "IDSW": 15.0,
+   "Frag": 58.0
+  },
+  {
+   "name": "new 0.25, high 0.25, buffer 60, match 0.8",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.25,
+    "track_high_thresh": 0.25,
+    "track_buffer": 60,
+    "match_thresh": 0.8
+   },
+   "HOTA": 0.7265,
+   "DetA": 0.6684,
+   "AssA": 0.7917,
+   "IDF1": 0.8689,
+   "MOTA": 0.717,
+   "IDSW": 15.0,
+   "Frag": 58.0
+  },
+  {
+   "name": "new 0.4, high 0.25, buffer 30, match 0.9",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.4,
+    "track_high_thresh": 0.25,
+    "track_buffer": 30,
+    "match_thresh": 0.9
+   },
+   "HOTA": 0.7233,
+   "DetA": 0.6676,
+   "AssA": 0.7856,
+   "IDF1": 0.8662,
+   "MOTA": 0.7152,
+   "IDSW": 9.0,
+   "Frag": 53.0
+  },
+  {
+   "name": "new 0.4, high 0.25, buffer 60, match 0.9",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.4,
+    "track_high_thresh": 0.25,
+    "track_buffer": 60,
+    "match_thresh": 0.9
+   },
+   "HOTA": 0.7228,
+   "DetA": 0.6673,
+   "AssA": 0.7849,
+   "IDF1": 0.866,
+   "MOTA": 0.7146,
+   "IDSW": 9.0,
+   "Frag": 53.0
+  },
+  {
+   "name": "new 0.25, high 0.25, buffer 60, match 0.9",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.25,
+    "track_high_thresh": 0.25,
+    "track_buffer": 60,
+    "match_thresh": 0.9
+   },
+   "HOTA": 0.7144,
+   "DetA": 0.653,
+   "AssA": 0.7837,
+   "IDF1": 0.855,
+   "MOTA": 0.6871,
+   "IDSW": 15.0,
+   "Frag": 54.0
+  },
+  {
+   "name": "new 0.25, high 0.25, buffer 30, match 0.9",
+   "tracker": "bytetrack",
+   "detection_floor": 0.05,
+   "settings": {
+    "new_track_thresh": 0.25,
+    "track_high_thresh": 0.25,
+    "track_buffer": 30,
+    "match_thresh": 0.9
+   },
+   "HOTA": 0.7143,
+   "DetA": 0.652,
+   "AssA": 0.7846,
+   "IDF1": 0.8542,
+   "MOTA": 0.6851,
+   "IDSW": 15.0,
+   "Frag": 54.0
+  }
+ ]
+}
