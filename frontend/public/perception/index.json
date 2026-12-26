@@ -1,0 +1,67 @@
+{
+ "schema": "atlas-perception-1",
+ "generated_by": "training/publish.py",
+ "show_confidence": 0.25,
+ "tracker": {
+  "kind": "botsort",
+  "floor": 0.05,
+  "settings": {
+   "new_track_thresh": 0.6,
+   "track_high_thresh": 0.5
+  }
+ },
+ "models": [
+  {
+   "id": "pretrained",
+   "name": "Pretrained",
+   "about": "YOLO11n trained on COCO, used as downloaded",
+   "imgsz": 640,
+   "weights_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1"
+  },
+  {
+   "id": "trained",
+   "name": "Fine-tuned",
+   "about": "The same network trained on 43 UA-DETRAC sequences",
+   "imgsz": 640,
+   "weights_sha256": "aa917f2e07bcb76aed49d61157fb910397479a30db27c50ca98e08f16f2e828d"
+  }
+ ],
+ "scenes": [
+  {
+   "id": "e18",
+   "title": "Dense traffic",
+   "place": "E18 at Lysaker, Oslo",
+   "condition": "Day",
+   "ground_truth": false,
+   "video": "clip.mp4",
+   "vehicles": {
+    "pretrained": 10.8,
+    "trained": 23.7
+   }
+  },
+  {
+   "id": "i495",
+   "title": "Fast motorway",
+   "place": "I-495, Maryland",
+   "condition": "Day",
+   "ground_truth": false,
+   "video": "clip.mp4",
+   "vehicles": {
+    "pretrained": 8.4,
+    "trained": 14.8
+   }
+  },
+  {
+   "id": "night",
+   "title": "Unlit road",
+   "place": "San Francisco",
+   "condition": "Night",
+   "ground_truth": false,
+   "video": "clip.mp4",
+   "vehicles": {
+    "pretrained": 5.9,
+    "trained": 5.7
+   }
+  }
+ ]
+}
