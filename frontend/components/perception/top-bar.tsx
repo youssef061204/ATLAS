@@ -1,10 +1,9 @@
 import Link from "next/link";
 import css from "./lab.module.css";
 
-export function TopBar({ at = "lab" }: { at?: "lab" | "results" | "archive" }) {
+export function TopBar({ at = "lab" }: { at?: "lab" | "archive" }) {
   const links = [
     ["lab", "/perception", "Compare"],
-    ["results", "/perception/results", "Results"],
     ["archive", "/archive", "Archive"],
   ] as const;
   return (
