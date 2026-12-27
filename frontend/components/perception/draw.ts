@@ -3,7 +3,12 @@ import type { Found, Frame, Labelled, Scene } from "./data";
 export const CYAN = "#62c8dc";
 export const AMBER = "#f3ad3d";
 const WHITE = "#f2f0eb";
-export type Layers = { boxes: boolean; truth: boolean; trails: boolean; scores: boolean };
+export type Layers = {
+  boxes: boolean;
+  truth: boolean;
+  trails: boolean;
+  scores: boolean;
+};
 export type Selected = { model: string; track: number } | null;
 type View = {
   scene: Scene;
@@ -20,11 +25,23 @@ type View = {
 
 export function hit(rows: Found[] | undefined, x: number, y: number) {
   return (rows ?? [])
-    .filter((r) => x >= r[1] - 4 && x <= r[1] + r[3] + 4 && y >= r[2] - 4 && y <= r[2] + r[4] + 4)
+    .filter(
+      (r) =>
+        x >= r[1] - 4 &&
+        x <= r[1] + r[3] + 4 &&
+        y >= r[2] - 4 &&
+        y <= r[2] + r[4] + 4,
+    )
     .sort((a, b) => a[3] * a[4] - b[3] * b[4])[0];
 }
 
-export function path(at: View["at"], model: string, track: number, from: number, to: number) {
+export function path(
+  at: View["at"],
+  model: string,
+  track: number,
+  from: number,
+  to: number,
+) {
   const points: [number, number][] = [];
   for (let n = Math.max(0, from); n <= to; n++) {
     const row = at(n)?.m[model]?.find((r) => r[0] === track);
@@ -33,7 +50,13 @@ export function path(at: View["at"], model: string, track: number, from: number,
   return points;
 }
 
-function line(g: CanvasRenderingContext2D, points: [number, number][], colour: string, width: number, alpha: number) {
+function line(
+  g: CanvasRenderingContext2D,
+  points: [number, number][],
+  colour: string,
+  width: number,
+  alpha: number,
+) {
   if (points.length < 2) return;
   g.globalAlpha = alpha;
   g.strokeStyle = colour;
@@ -44,7 +67,16 @@ function line(g: CanvasRenderingContext2D, points: [number, number][], colour: s
   g.globalAlpha = 1;
 }
 
-function side(g: CanvasRenderingContext2D, view: View, now: Frame, model: string, colour: string, from: number, to: number, unit: number) {
+function side(
+  g: CanvasRenderingContext2D,
+  view: View,
+  now: Frame,
+  model: string,
+  colour: string,
+  from: number,
+  to: number,
+  unit: number,
+) {
   const { scene, layers, selected, hover } = view;
   g.save();
   g.beginPath();
@@ -53,9 +85,21 @@ function side(g: CanvasRenderingContext2D, view: View, now: Frame, model: string
   const rows = now.m[model] ?? [];
   if (layers.trails)
     for (const r of rows)
-      line(g, path(view.at, model, r[0], view.frame - scene.fps * 1.2, view.frame), colour, 1.5 * unit, 0.55);
+      line(
+        g,
+        path(view.at, model, r[0], view.frame - scene.fps * 1.2, view.frame),
+        colour,
+        1.5 * unit,
+        0.55,
+      );
   if (selected?.model === model)
-    line(g, path(view.at, model, selected.track, 0, scene.frames), colour, 2.5 * unit, 0.95);
+    line(
+      g,
+      path(view.at, model, selected.track, 0, scene.frames),
+      colour,
+      2.5 * unit,
+      0.95,
+    );
   if (layers.boxes)
     for (const [id, x, y, w, h, score, right] of rows) {
       const active = selected?.model === model && selected.track === id;
@@ -72,7 +116,8 @@ function side(g: CanvasRenderingContext2D, view: View, now: Frame, model: string
         g.globalAlpha = 1;
       }
       if (layers.scores || active || near) {
-        const label = layers.scores && !active && !near ? `${score}` : `${id}  ${score}%`;
+        const label =
+          layers.scores && !active && !near ? `${score}` : `${id}  ${score}%`;
         g.font = `500 ${11.5 * unit}px ${getComputedStyle(document.body).getPropertyValue("--font-plex-mono") || "monospace"}`;
         const wide = g.measureText(label).width + 8 * unit;
         const top = y > 17 * unit ? y - 16 * unit : y + h;
@@ -85,7 +130,12 @@ function side(g: CanvasRenderingContext2D, view: View, now: Frame, model: string
   g.restore();
 }
 
-function labels(g: CanvasRenderingContext2D, rows: Labelled[], unit: number, fill: boolean) {
+function labels(
+  g: CanvasRenderingContext2D,
+  rows: Labelled[],
+  unit: number,
+  fill: boolean,
+) {
   for (const [, x, y, w, h] of rows) {
     if (fill) {
       g.fillStyle = "rgba(242,240,235,0.09)";
@@ -110,7 +160,8 @@ export function draw(canvas: HTMLCanvasElement, view: View) {
   g.lineJoin = "round";
   if (!scene.video) {
     // No footage: every labelled path in the clip, drawn faintly, shows where the road is.
-    for (const points of scene.paths) line(g, points, "#8f9a9e", 7 * unit, 0.07);
+    for (const points of scene.paths)
+      line(g, points, "#8f9a9e", 7 * unit, 0.07);
     for (const points of scene.paths) line(g, points, "#8f9a9e", unit, 0.22);
   }
   const now = view.at(view.frame);
@@ -145,7 +196,10 @@ export function plan(canvas: HTMLCanvasElement, view: View) {
   const m = road.matrix;
   const world = (x: number, y: number): [number, number] => {
     const w = m[6] * x + m[7] * y + m[8];
-    return [((m[0] * x + m[1] * y + m[2]) / w) * sx, ((m[3] * x + m[4] * y + m[5]) / w) * sy];
+    return [
+      ((m[0] * x + m[1] * y + m[2]) / w) * sx,
+      ((m[3] * x + m[4] * y + m[5]) / w) * sy,
+    ];
   };
   const now = view.at(view.frame);
   for (const [model, colour] of [
@@ -153,8 +207,15 @@ export function plan(canvas: HTMLCanvasElement, view: View) {
     [view.right, AMBER],
   ]) {
     for (const r of now?.m[model] ?? []) {
-      const active = view.selected?.model === model && view.selected.track === r[0];
-      const trail = path(view.at, model, r[0], view.frame - view.scene.fps * (active ? 6 : 1), view.frame).map(([x, y]) => world(x, y));
+      const active =
+        view.selected?.model === model && view.selected.track === r[0];
+      const trail = path(
+        view.at,
+        model,
+        r[0],
+        view.frame - view.scene.fps * (active ? 6 : 1),
+        view.frame,
+      ).map(([x, y]) => world(x, y));
       line(g, trail, colour, (active ? 2.5 : 1.2) * view.dpr, active ? 1 : 0.5);
       const [x, y] = world(r[1] + r[3] / 2, r[2] + r[4]);
       g.fillStyle = colour;

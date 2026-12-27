@@ -42,7 +42,9 @@ const LAYERS: [keyof Layers, string, string][] = [
   ["scores", "Confidence", "4"],
 ];
 const initial = () =>
-  typeof window === "undefined" ? new URLSearchParams() : new URLSearchParams(window.location.search);
+  typeof window === "undefined"
+    ? new URLSearchParams()
+    : new URLSearchParams(window.location.search);
 
 export function PerceptionLab() {
   const [index, setIndex] = useState<Index | null>(null);
@@ -52,7 +54,12 @@ export function PerceptionLab() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [divider, setDivider] = useState(0.5);
-  const [layers, setLayers] = useState<Layers>({ boxes: true, truth: true, trails: true, scores: false });
+  const [layers, setLayers] = useState<Layers>({
+    boxes: true,
+    truth: true,
+    trails: true,
+    scores: false,
+  });
   const [pair, setPair] = useState<[string, string]>(["pretrained", "trained"]);
   const [selected, setSelected] = useState<Selected>(null);
   const [hover, setHover] = useState<Selected>(null);
@@ -74,22 +81,42 @@ export function PerceptionLab() {
     const query = initial();
     loadIndex()
       .then(async (data) => {
-        const wanted = data.scenes.find((s) => s.id === query.get("scene")) ?? data.scenes[0];
+        const wanted =
+          data.scenes.find((s) => s.id === query.get("scene")) ??
+          data.scenes[0];
         const loaded = await loadScene(wanted.id);
-        const known = (id: string | null, or: string) => (data.models.some((m) => m.id === id) ? id! : or);
+        const known = (id: string | null, or: string) =>
+          data.models.some((m) => m.id === id) ? id! : or;
         setPair([
           known(query.get("a"), data.models[0].id),
-          known(query.get("b"), data.models[Math.min(1, data.models.length - 1)].id),
+          known(
+            query.get("b"),
+            data.models[Math.min(1, data.models.length - 1)].id,
+          ),
         ]);
         const t = Number(query.get("t")) || 0;
-        start.current = { t, go: !query.has("t") && !matchMedia("(prefers-reduced-motion: reduce)").matches };
+        start.current = {
+          t,
+          go:
+            !query.has("t") &&
+            !matchMedia("(prefers-reduced-motion: reduce)").matches,
+        };
         if (query.has("track") && query.has("model"))
-          setSelected({ model: query.get("model")!, track: Number(query.get("track")) });
+          setSelected({
+            model: query.get("model")!,
+            track: Number(query.get("track")),
+          });
         setIndex(data);
         setScene(loaded);
-        setFrame(Math.min(loaded.frames - 1, Math.max(0, Math.round(t * loaded.fps))));
+        setFrame(
+          Math.min(loaded.frames - 1, Math.max(0, Math.round(t * loaded.fps))),
+        );
       })
-      .catch(() => setFailed("The recording could not be loaded. Check the connection and reload the page."));
+      .catch(() =>
+        setFailed(
+          "The recording could not be loaded. Check the connection and reload the page.",
+        ),
+      );
   }, []);
 
   const last = scene ? scene.frames - 1 : 0;
@@ -121,7 +148,8 @@ export function PerceptionLab() {
       setSelected(then?.pick ?? null);
       setScene(next);
       setFrame(Math.round(t * next.fps));
-      if (next === scene && video.current) video.current.currentTime = t + 0.5 / next.fps;
+      if (next === scene && video.current)
+        video.current.currentTime = t + 0.5 / next.fps;
       setKind("all");
     } catch {
       setNotice("That scene could not be loaded.");
@@ -147,7 +175,14 @@ export function PerceptionLab() {
       film.play().catch(() => alive && setPlaying(false));
       const step = (_: number, info?: { mediaTime: number }) => {
         if (!alive) return;
-        setFrame(Math.min(scene.frames - 1, Math.floor((info?.mediaTime ?? film.currentTime) * scene.fps + 0.01)));
+        setFrame(
+          Math.min(
+            scene.frames - 1,
+            Math.floor(
+              (info?.mediaTime ?? film.currentTime) * scene.fps + 0.01,
+            ),
+          ),
+        );
         again();
       };
       const again = () => {
@@ -159,7 +194,8 @@ export function PerceptionLab() {
       return () => {
         alive = false;
         film.pause();
-        if (film.cancelVideoFrameCallback) film.cancelVideoFrameCallback(request);
+        if (film.cancelVideoFrameCallback)
+          film.cancelVideoFrameCallback(request);
         else cancelAnimationFrame(request);
       };
     }
@@ -188,7 +224,18 @@ export function PerceptionLab() {
   useEffect(() => {
     if (!scene) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const view = { scene, frame, at, left: pair[0], right: pair[1], divider, layers, selected, hover, dpr };
+    const view = {
+      scene,
+      frame,
+      at,
+      left: pair[0],
+      right: pair[1],
+      divider,
+      layers,
+      selected,
+      hover,
+      dpr,
+    };
     for (const [canvas, paint] of [
       [overlay.current, draw],
       [above.current, plan],
@@ -205,23 +252,33 @@ export function PerceptionLab() {
   }, [scene, frame, at, version, pair, divider, layers, selected, hover, size]);
 
   const moments = useMemo(
-    () => (scene?.events ?? [])
-        .filter((e) => pair.includes(e.model) && (kind === "all" || e.type === kind))
+    () =>
+      (scene?.events ?? [])
+        .filter(
+          (e) => pair.includes(e.model) && (kind === "all" || e.type === kind),
+        )
         .sort((a, b) => a.frame + a.end - b.frame - b.end),
     [scene, pair, kind],
   );
-  const name = (id: string) => index?.models.find((m) => m.id === id)?.name ?? id;
+  const name = (id: string) =>
+    index?.models.find((m) => m.id === id)?.name ?? id;
 
   const jump = useCallback(
     (moment: Moment) => {
       stop();
       seek(Math.round((moment.frame + moment.end) / 2));
-      setSelected(moment.track != null ? { model: moment.model, track: moment.track } : null);
+      setSelected(
+        moment.track != null
+          ? { model: moment.model, track: moment.track }
+          : null,
+      );
       // Move the divider so that the model in question covers the vehicle.
       if (scene) {
         const middle = (moment.box[0] + moment.box[2] / 2) / scene.width;
         setDivider((d) =>
-          moment.model === pair[0] ? Math.max(d, Math.min(0.98, middle + 0.12)) : Math.min(d, Math.max(0.02, middle - 0.12)),
+          moment.model === pair[0]
+            ? Math.max(d, Math.min(0.98, middle + 0.12))
+            : Math.min(d, Math.max(0.02, middle - 0.12)),
         );
       }
     },
@@ -242,8 +299,18 @@ export function PerceptionLab() {
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
-      if (event.ctrlKey || event.metaKey || event.altKey || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)) return;
-      if (target.tagName === "BUTTON" && (event.key === " " || event.key === "Enter")) return;
+      if (
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)
+      )
+        return;
+      if (
+        target.tagName === "BUTTON" &&
+        (event.key === " " || event.key === "Enter")
+      )
+        return;
       const jumpBy = event.shiftKey ? (scene?.fps ?? 1) : 1;
       const layer = LAYERS.find(([, , key]) => key === event.key);
       if (event.key === " ") toggle();
@@ -255,7 +322,7 @@ export function PerceptionLab() {
       else if (event.key === "Escape") {
         setSelected(null);
         setHelp(false);
-      }       else if (layer) setLayers((v) => ({ ...v, [layer[0]]: !v[layer[0]] }));
+      } else if (layer) setLayers((v) => ({ ...v, [layer[0]]: !v[layer[0]] }));
       else return;
       event.preventDefault();
     };
@@ -265,20 +332,30 @@ export function PerceptionLab() {
 
   function fullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
-    else root.current?.requestFullscreen?.().catch(() => setNotice("Full screen is not available here."));
+    else
+      root.current
+        ?.requestFullscreen?.()
+        .catch(() => setNotice("Full screen is not available here."));
   }
   function locate(event: React.PointerEvent | React.MouseEvent) {
     if (!scene || !stage.current) return null;
     const area = stage.current.getBoundingClientRect();
     const x = (event.clientX - area.left) / area.width;
     const model = x < divider ? pair[0] : pair[1];
-    const row = hit(at(frame)?.m[model], x * scene.width, ((event.clientY - area.top) / area.height) * scene.height);
+    const row = hit(
+      at(frame)?.m[model],
+      x * scene.width,
+      ((event.clientY - area.top) / area.height) * scene.height,
+    );
     return row ? { model, track: row[0] } : null;
   }
   function drag(event: React.PointerEvent) {
     event.preventDefault();
     const area = stage.current!.getBoundingClientRect();
-    const move = (e: PointerEvent) => setDivider(Math.max(0.02, Math.min(0.98, (e.clientX - area.left) / area.width)));
+    const move = (e: PointerEvent) =>
+      setDivider(
+        Math.max(0.02, Math.min(0.98, (e.clientX - area.left) / area.width)),
+      );
     const end = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
@@ -288,7 +365,12 @@ export function PerceptionLab() {
   }
   async function share() {
     if (!scene) return;
-    const query = new URLSearchParams({ scene: scene.id, t: (frame / scene.fps).toFixed(2), a: pair[0], b: pair[1] });
+    const query = new URLSearchParams({
+      scene: scene.id,
+      t: (frame / scene.fps).toFixed(2),
+      a: pair[0],
+      b: pair[1],
+    });
     if (selected) {
       query.set("model", selected.model);
       query.set("track", String(selected.track));
@@ -324,17 +406,27 @@ export function PerceptionLab() {
       <div className={css.bar}>
         <div className={css.scenes} role="group" aria-label="Scene">
           {(index?.scenes ?? []).map((s) => (
-            <button key={s.id} aria-pressed={s.id === scene?.id} onClick={() => open(s.id)}>
+            <button
+              key={s.id}
+              aria-pressed={s.id === scene?.id}
+              onClick={() => open(s.id)}
+            >
               {s.title}
             </button>
           ))}
         </div>
         <div className={css.layers} role="group" aria-label="Show">
-          {LAYERS.filter(([key]) => key !== "truth" || scene?.ground_truth).map(([key, label]) => (
-            <button key={key} aria-pressed={layers[key]} onClick={() => setLayers((v) => ({ ...v, [key]: !v[key] }))}>
-              {label}
-            </button>
-          ))}
+          {LAYERS.filter(([key]) => key !== "truth" || scene?.ground_truth).map(
+            ([key, label]) => (
+              <button
+                key={key}
+                aria-pressed={layers[key]}
+                onClick={() => setLayers((v) => ({ ...v, [key]: !v[key] }))}
+              >
+                {label}
+              </button>
+            ),
+          )}
         </div>
       </div>
 
@@ -343,11 +435,14 @@ export function PerceptionLab() {
           <div
             ref={stage}
             className={css.stage}
-            style={{ aspectRatio: scene ? `${scene.width}/${scene.height}` : "16/9" }}
+            style={{
+              aspectRatio: scene ? `${scene.width}/${scene.height}` : "16/9",
+            }}
             onPointerMove={(e) => {
               if (e.pointerType !== "mouse") return;
               const next = locate(e);
-              if (next?.track !== hover?.track || next?.model !== hover?.model) setHover(next);
+              if (next?.track !== hover?.track || next?.model !== hover?.model)
+                setHover(next);
             }}
             onPointerLeave={() => setHover(null)}
             onClick={(e) => {
@@ -369,15 +464,34 @@ export function PerceptionLab() {
                 preload="auto"
                 aria-label={`Traffic footage: ${scene.place}`}
                 onLoadedMetadata={(e) => {
-                  e.currentTarget.currentTime = start.current.t + 0.5 / scene.fps;
+                  e.currentTarget.currentTime =
+                    start.current.t + 0.5 / scene.fps;
                   if (start.current.go) setPlaying(true);
                 }}
               />
             ) : null}
-            <canvas ref={overlay} aria-hidden="true" className={hover ? css.pick : undefined} />
-            {scene && !at(frame) ? <span className={css.wait}>Loading detections</span> : null}
-            <ModelTag side="left" value={pair[0]} index={index} count={at(frame)?.m[pair[0]]?.length} change={(id) => setPair([id, pair[1]])} />
-            <ModelTag side="right" value={pair[1]} index={index} count={at(frame)?.m[pair[1]]?.length} change={(id) => setPair([pair[0], id])} />
+            <canvas
+              ref={overlay}
+              aria-hidden="true"
+              className={hover ? css.pick : undefined}
+            />
+            {scene && !at(frame) ? (
+              <span className={css.wait}>Loading detections</span>
+            ) : null}
+            <ModelTag
+              side="left"
+              value={pair[0]}
+              index={index}
+              count={at(frame)?.m[pair[0]]?.length}
+              change={(id) => setPair([id, pair[1]])}
+            />
+            <ModelTag
+              side="right"
+              value={pair[1]}
+              index={index}
+              count={at(frame)?.m[pair[1]]?.length}
+              change={(id) => setPair([pair[0], id])}
+            />
             <div className={css.divider} style={{ left: `${divider * 100}%` }}>
               <button
                 role="slider"
@@ -388,7 +502,12 @@ export function PerceptionLab() {
                 onPointerDown={drag}
                 onClick={(e) => e.stopPropagation()}
                 onKeyDown={(e) => {
-                  const by = e.key === "ArrowLeft" ? -0.02 : e.key === "ArrowRight" ? 0.02 : 0;
+                  const by =
+                    e.key === "ArrowLeft"
+                      ? -0.02
+                      : e.key === "ArrowRight"
+                        ? 0.02
+                        : 0;
                   if (!by) return;
                   e.preventDefault();
                   e.stopPropagation();
@@ -405,7 +524,11 @@ export function PerceptionLab() {
             <button onClick={() => move(frame - 1)} aria-label="Previous frame">
               <ChevronLeft size={17} />
             </button>
-            <button className={css.play} onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
+            <button
+              className={css.play}
+              onClick={toggle}
+              aria-label={playing ? "Pause" : "Play"}
+            >
               {playing ? <Pause size={17} /> : <Play size={17} />}
             </button>
             <button onClick={() => move(frame + 1)} aria-label="Next frame">
@@ -417,7 +540,10 @@ export function PerceptionLab() {
             </output>
             <label className={css.speed}>
               <span className="sr-only">Speed</span>
-              <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
+              <select
+                value={speed}
+                onChange={(e) => setSpeed(Number(e.target.value))}
+              >
                 {SPEEDS.map((s) => (
                   <option key={s} value={s}>
                     {s}×
@@ -426,74 +552,154 @@ export function PerceptionLab() {
               </select>
             </label>
             <span className={css.push} />
-            <button onClick={() => step(-1)} aria-label="Previous moment" title="Previous moment  [">
+            <button
+              onClick={() => step(-1)}
+              aria-label="Previous moment"
+              title="Previous moment  ["
+            >
               <SkipBack size={16} />
             </button>
-            <button onClick={() => step(1)} aria-label="Next moment" title="Next moment  ]">
+            <button
+              onClick={() => step(1)}
+              aria-label="Next moment"
+              title="Next moment  ]"
+            >
               <SkipForward size={16} />
             </button>
-            <button onClick={share} aria-label="Copy a link to this moment" title="Copy link">
+            <button
+              onClick={share}
+              aria-label="Copy a link to this moment"
+              title="Copy link"
+            >
               <Link2 size={16} />
             </button>
-            <button onClick={() => setHelp((v) => !v)} aria-label="Keyboard shortcuts" aria-expanded={help} className={css.wide}>
+            <button
+              onClick={() => setHelp((v) => !v)}
+              aria-label="Keyboard shortcuts"
+              aria-expanded={help}
+              className={css.wide}
+            >
               <Keyboard size={16} />
             </button>
-            <button onClick={fullscreen} aria-label="Full screen" title="Full screen  F">
+            <button
+              onClick={fullscreen}
+              aria-label="Full screen"
+              title="Full screen  F"
+            >
               <Maximize size={16} />
             </button>
           </div>
-          <Timeline scene={scene} moments={moments} pair={pair} frame={frame} last={last} seek={move} />
+          <Timeline
+            scene={scene}
+            moments={moments}
+            pair={pair}
+            frame={frame}
+            last={last}
+            seek={move}
+          />
           {help ? (
             <p className={css.help}>
               <kbd>Space</kbd> play <kbd>←</kbd>
               <kbd>→</kbd> one frame <kbd>Shift</kbd> one second <kbd>[</kbd>
-              <kbd>]</kbd> moments <kbd>1</kbd>–<kbd>4</kbd> layers <kbd>F</kbd> full screen
+              <kbd>]</kbd> moments <kbd>1</kbd>–<kbd>4</kbd> layers <kbd>F</kbd>{" "}
+              full screen
             </p>
           ) : null}
           <p className={css.credit}>
             {scene?.credit ? (
               <>
-                {scene.place}. Footage: <a href={scene.credit.url}>{scene.credit.by}</a>, {scene.credit.license}, resized. It has no labels, so a
-                difference between the models is not proof of which one is right.
+                {scene.place}. Footage:{" "}
+                <a href={scene.credit.url}>{scene.credit.by}</a>,{" "}
+                {scene.credit.license}, resized. It has no labels, so a
+                difference between the models is not proof of which one is
+                right.
               </>
             ) : scene ? (
               <>
-                {scene.place}. The dataset&rsquo;s footage is not shared here. White boxes are its human labels; dashed boxes match no label.
+                {scene.place}. The dataset&rsquo;s footage is not shared here.
+                White boxes are its human labels; dashed boxes match no label.
               </>
             ) : null}
           </p>
         </section>
 
         <aside className={css.side} data-open={sheet} aria-label="Inspector">
-          <button className={css.handle} onClick={() => setSheet((v) => !v)} aria-expanded={sheet}>
+          <button
+            className={css.handle}
+            onClick={() => setSheet((v) => !v)}
+            aria-expanded={sheet}
+          >
             {selected ? `Vehicle ${selected.track}` : "Inspect"}
           </button>
           {scene?.plan ? (
             <figure className={css.plan}>
-              <canvas ref={above} aria-label="Bird's-eye view of both models' tracks" role="img" />
-              <figcaption>Bird&rsquo;s-eye view, estimated from lane markings</figcaption>
+              <canvas
+                ref={above}
+                aria-label="Bird's-eye view of both models' tracks"
+                role="img"
+              />
+              <figcaption>
+                Bird&rsquo;s-eye view, estimated from lane markings
+              </figcaption>
             </figure>
           ) : null}
           {selected && scene ? (
-            <Vehicle scene={scene} at={at} frame={frame} selected={selected} pair={pair} name={name} close={() => setSelected(null)} seek={move} />
+            <Vehicle
+              scene={scene}
+              at={at}
+              frame={frame}
+              selected={selected}
+              pair={pair}
+              name={name}
+              close={() => setSelected(null)}
+              seek={move}
+            />
           ) : (
-            <p className={css.hint}>Select a vehicle in the picture to follow it.</p>
+            <p className={css.hint}>
+              Select a vehicle in the picture to follow it.
+            </p>
           )}
           <div className={css.tabs} role="tablist" aria-label="Lists">
-            <button role="tab" id="tab-moments" aria-controls="list" aria-selected={tab === "moments"} onClick={() => setTab("moments")}>
+            <button
+              role="tab"
+              id="tab-moments"
+              aria-controls="list"
+              aria-selected={tab === "moments"}
+              onClick={() => setTab("moments")}
+            >
               Moments
             </button>
-            <button role="tab" id="tab-failures" aria-controls="list" aria-selected={tab === "failures"} onClick={() => setTab("failures")}>
+            <button
+              role="tab"
+              id="tab-failures"
+              aria-controls="list"
+              aria-selected={tab === "failures"}
+              onClick={() => setTab("failures")}
+            >
               Failures explained
             </button>
           </div>
-          <div id="list" role="tabpanel" aria-labelledby={`tab-${tab}`} className={css.list} tabIndex={0}>
+          <div
+            id="list"
+            role="tabpanel"
+            aria-labelledby={`tab-${tab}`}
+            className={css.list}
+            tabIndex={0}
+          >
             {tab === "moments" ? (
               <>
                 <label className={css.filter}>
                   <span className="sr-only">Kind of moment</span>
-                  <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
-                    <option value="all">All {scene?.events.filter((e) => pair.includes(e.model)).length ?? 0} moments</option>
+                  <select
+                    value={kind}
+                    onChange={(e) => setKind(e.target.value as typeof kind)}
+                  >
+                    <option value="all">
+                      All{" "}
+                      {scene?.events.filter((e) => pair.includes(e.model))
+                        .length ?? 0}{" "}
+                      moments
+                    </option>
                     {(Object.keys(KIND) as Moment["type"][])
                       .filter((k) => scene?.events.some((e) => e.type === k))
                       .map((k) => (
@@ -509,9 +715,17 @@ export function PerceptionLab() {
                       <button
                         onClick={() => jump(e)}
                         data-model={e.model === pair[0] ? "a" : "b"}
-                        aria-current={frame >= e.frame && frame <= e.end ? "true" : undefined}
+                        aria-current={
+                          frame >= e.frame && frame <= e.end
+                            ? "true"
+                            : undefined
+                        }
                       >
-                        <time>{clock((scene ? (e.frame + e.end) / 2 / scene.fps : 0)).slice(0, -1)}</time>
+                        <time>
+                          {clock(
+                            scene ? (e.frame + e.end) / 2 / scene.fps : 0,
+                          ).slice(0, -1)}
+                        </time>
                         <span>{KIND[e.type]}</span>
                         <em>{name(e.model)}</em>
                       </button>
@@ -523,9 +737,16 @@ export function PerceptionLab() {
               <Failures
                 index={index}
                 open={(f) => {
-                  if (f.model !== pair[0] && f.model !== pair[1]) setPair([pair[0], f.model]);
+                  if (f.model !== pair[0] && f.model !== pair[1])
+                    setPair([pair[0], f.model]);
                   setDivider(f.model === pair[0] ? 0.98 : 0.02);
-                  void open(f.scene, { t: f.t, pick: f.track != null ? { model: f.model, track: f.track } : null });
+                  void open(f.scene, {
+                    t: f.t,
+                    pick:
+                      f.track != null
+                        ? { model: f.model, track: f.track }
+                        : null,
+                  });
                 }}
               />
             )}
@@ -539,9 +760,25 @@ export function PerceptionLab() {
   );
 }
 
-function ModelTag({ side, value, index, count, change }: { side: "left" | "right"; value: string; index: Index | null; count?: number; change: (id: string) => void }) {
+function ModelTag({
+  side,
+  value,
+  index,
+  count,
+  change,
+}: {
+  side: "left" | "right";
+  value: string;
+  index: Index | null;
+  count?: number;
+  change: (id: string) => void;
+}) {
   return (
-    <label className={css.model} data-side={side} onClick={(e) => e.stopPropagation()}>
+    <label
+      className={css.model}
+      data-side={side}
+      onClick={(e) => e.stopPropagation()}
+    >
       <span className="sr-only">Model on the {side}</span>
       <select value={value} onChange={(e) => change(e.target.value)}>
         {(index?.models ?? []).map((m) => (
@@ -556,7 +793,21 @@ function ModelTag({ side, value, index, count, change }: { side: "left" | "right
 }
 
 const SLOTS = 160;
-function Timeline({ scene, moments, pair, frame, last, seek }: { scene: Scene | null; moments: Moment[]; pair: [string, string]; frame: number; last: number; seek: (n: number) => void }) {
+function Timeline({
+  scene,
+  moments,
+  pair,
+  frame,
+  last,
+  seek,
+}: {
+  scene: Scene | null;
+  moments: Moment[];
+  pair: [string, string];
+  frame: number;
+  last: number;
+  seek: (n: number) => void;
+}) {
   const total = Math.max(1, last);
   const bars = useMemo(() => {
     const count = pair.map(() => new Array<number>(SLOTS).fill(0));
@@ -570,7 +821,15 @@ function Timeline({ scene, moments, pair, frame, last, seek }: { scene: Scene | 
   }, [moments, pair, total]);
   return (
     <div className={css.timeline}>
-      <input type="range" min={0} max={last} value={frame} onChange={(e) => seek(Number(e.target.value))} aria-label="Position in the recording" aria-valuetext={scene ? clock(frame / scene.fps) : undefined} />
+      <input
+        type="range"
+        min={0}
+        max={last}
+        value={frame}
+        onChange={(e) => seek(Number(e.target.value))}
+        aria-label="Position in the recording"
+        aria-valuetext={scene ? clock(frame / scene.fps) : undefined}
+      />
       <svg
         viewBox={`0 0 ${SLOTS} 40`}
         preserveAspectRatio="none"
@@ -584,31 +843,82 @@ function Timeline({ scene, moments, pair, frame, last, seek }: { scene: Scene | 
         {bars.count.map((row, side) =>
           row.map((n, i) => {
             const height = (n / bars.most) * 19;
-            return n ? <rect key={`${side}${i}`} className={side ? css.b : css.a} x={i + 0.1} width={0.8} y={side ? 20.5 : 19.5 - height} height={height} /> : null;
+            return n ? (
+              <rect
+                key={`${side}${i}`}
+                className={side ? css.b : css.a}
+                x={i + 0.1}
+                width={0.8}
+                y={side ? 20.5 : 19.5 - height}
+                height={height}
+              />
+            ) : null;
           }),
         )}
-        <line x1={(frame / total) * SLOTS} x2={(frame / total) * SLOTS} y1={0} y2={40} />
+        <line
+          x1={(frame / total) * SLOTS}
+          x2={(frame / total) * SLOTS}
+          y1={0}
+          y2={40}
+        />
       </svg>
     </div>
   );
 }
 
-function Vehicle({ scene, at, frame, selected, pair, name, close, seek }: { scene: Scene; at: ReturnType<typeof useFrames>["at"]; frame: number; selected: NonNullable<Selected>; pair: [string, string]; name: (id: string) => string; close: () => void; seek: (n: number) => void }) {
+function Vehicle({
+  scene,
+  at,
+  frame,
+  selected,
+  pair,
+  name,
+  close,
+  seek,
+}: {
+  scene: Scene;
+  at: ReturnType<typeof useFrames>["at"];
+  frame: number;
+  selected: NonNullable<Selected>;
+  pair: [string, string];
+  name: (id: string) => string;
+  close: () => void;
+  seek: (n: number) => void;
+}) {
   const history: { n: number; score: number }[] = [];
   for (let n = 0; n < scene.frames; n++) {
     const row = at(n)?.m[selected.model]?.find((r) => r[0] === selected.track);
     if (row) history.push({ n, score: row[5] });
   }
-  const now = at(frame)?.m[selected.model]?.find((r) => r[0] === selected.track);
+  const now = at(frame)?.m[selected.model]?.find(
+    (r) => r[0] === selected.track,
+  );
   const otherModel = pair.find((id) => id !== selected.model);
-  const other = now && otherModel ? near(at(frame)?.m[otherModel] ?? [], now) : null;
+  const other =
+    now && otherModel ? near(at(frame)?.m[otherModel] ?? [], now) : null;
   const label = now ? near(at(frame)?.g ?? [], now) : null;
-  const steps = path(at, selected.model, selected.track, frame - scene.fps, frame);
-  const moved = steps.length > 1 ? Math.hypot(steps.at(-1)![0] - steps[0][0], steps.at(-1)![1] - steps[0][1]) : 0;
+  const steps = path(
+    at,
+    selected.model,
+    selected.track,
+    frame - scene.fps,
+    frame,
+  );
+  const moved =
+    steps.length > 1
+      ? Math.hypot(
+          steps.at(-1)![0] - steps[0][0],
+          steps.at(-1)![1] - steps[0][1],
+        )
+      : 0;
   const first = history[0]?.n ?? 0;
   const final = history.at(-1)?.n ?? 0;
   return (
-    <section className={css.vehicle} data-model={selected.model === pair[0] ? "a" : "b"} aria-label="Selected vehicle">
+    <section
+      className={css.vehicle}
+      data-model={selected.model === pair[0] ? "a" : "b"}
+      aria-label="Selected vehicle"
+    >
       <header>
         <h2>Vehicle {selected.track}</h2>
         <span>{name(selected.model)}</span>
@@ -623,12 +933,20 @@ function Vehicle({ scene, at, frame, selected, pair, name, close, seek }: { scen
         </div>
         <div>
           <dt>{otherModel ? name(otherModel) : "Other model"}</dt>
-          <dd>{!now ? "–" : other ? `Agrees, ${other[5]}%` : "Does not see it"}</dd>
+          <dd>
+            {!now ? "–" : other ? `Agrees, ${other[5]}%` : "Does not see it"}
+          </dd>
         </div>
         {scene.ground_truth ? (
           <div>
             <dt>Human label</dt>
-            <dd>{!now ? "–" : label ? `Matches${label[5] ? `, ${label[5]}% hidden` : ""}` : "None here"}</dd>
+            <dd>
+              {!now
+                ? "–"
+                : label
+                  ? `Matches${label[5] ? `, ${label[5]}% hidden` : ""}`
+                  : "None here"}
+            </dd>
           </div>
         ) : null}
         <div>
@@ -647,11 +965,27 @@ function Vehicle({ scene, at, frame, selected, pair, name, close, seek }: { scen
           aria-label={`Confidence over time, from ${Math.min(...history.map((h) => h.score))}% to ${Math.max(...history.map((h) => h.score))}%`}
           onClick={(e) => {
             const area = e.currentTarget.getBoundingClientRect();
-            seek(first + ((e.clientX - area.left) / area.width) * (final - first));
+            seek(
+              first + ((e.clientX - area.left) / area.width) * (final - first),
+            );
           }}
         >
-          <path d={history.map((h, i) => `${i ? "L" : "M"}${((h.n - first) / Math.max(1, final - first)) * 300},${44 - h.score * 0.42}`).join("")} />
-          {frame >= first && frame <= final ? <line x1={((frame - first) / Math.max(1, final - first)) * 300} x2={((frame - first) / Math.max(1, final - first)) * 300} y1={0} y2={46} /> : null}
+          <path
+            d={history
+              .map(
+                (h, i) =>
+                  `${i ? "L" : "M"}${((h.n - first) / Math.max(1, final - first)) * 300},${44 - h.score * 0.42}`,
+              )
+              .join("")}
+          />
+          {frame >= first && frame <= final ? (
+            <line
+              x1={((frame - first) / Math.max(1, final - first)) * 300}
+              x2={((frame - first) / Math.max(1, final - first)) * 300}
+              y1={0}
+              y2={46}
+            />
+          ) : null}
         </svg>
       ) : null}
     </section>
@@ -659,7 +993,10 @@ function Vehicle({ scene, at, frame, selected, pair, name, close, seek }: { scen
 }
 
 /** The row that overlaps a box by at least 30%, if there is one. */
-function near<T extends number[]>(rows: T[], [, x, y, w, h]: number[]): T | null {
+function near<T extends number[]>(
+  rows: T[],
+  [, x, y, w, h]: number[],
+): T | null {
   let best: T | null = null;
   let most = 0.3;
   for (const r of rows) {
@@ -672,7 +1009,13 @@ function near<T extends number[]>(rows: T[], [, x, y, w, h]: number[]): T | null
   return best;
 }
 
-function Failures({ index, open }: { index: Index | null; open: (f: Failure) => void }) {
+function Failures({
+  index,
+  open,
+}: {
+  index: Index | null;
+  open: (f: Failure) => void;
+}) {
   return (
     <ul className={css.failures}>
       {(index?.failures ?? []).map((f) => {
@@ -681,7 +1024,11 @@ function Failures({ index, open }: { index: Index | null; open: (f: Failure) => 
           <li key={f.title}>
             <h3>{f.title}</h3>
             <p>{f.text}</p>
-            <p className={css.proof}>{scene?.ground_truth ? "Checked against human labels" : "No labels; judged by eye"}</p>
+            <p className={css.proof}>
+              {scene?.ground_truth
+                ? "Checked against human labels"
+                : "No labels; judged by eye"}
+            </p>
             <button onClick={() => open(f)}>Show it</button>
             <Link href={f.experiment}>Experiment</Link>
           </li>
