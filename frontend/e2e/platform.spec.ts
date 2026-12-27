@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("landing plays real footage and opens the measured results", async ({
+test("landing plays real footage and links to the earlier experiments", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -11,9 +11,10 @@ test("landing plays real footage and opens the measured results", async ({
   ).toHaveCount(3);
   await page.getByRole("button", { name: "Next frame" }).click();
   await expect(page.getByLabel(/^Traffic footage:/)).toBeVisible();
-  await page.getByRole("link", { name: "Results", exact: true }).click();
-  await expect(page).toHaveURL(/\/perception\/results$/);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "Archive", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: /Lankershim replay/ }),
+  ).toBeVisible();
   expect(errors).toEqual([]);
 });
 
