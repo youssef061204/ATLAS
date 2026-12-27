@@ -14,7 +14,11 @@ export function TopBar({ at = "lab" }: { at?: "lab" | "results" | "archive" }) {
       </Link>
       <nav aria-label="Main">
         {links.map(([key, href, label]) => (
-          <Link key={key} href={href} aria-current={at === key ? "page" : undefined}>
+          <Link
+            key={key}
+            href={href}
+            aria-current={at === key ? "page" : undefined}
+          >
             {label}
           </Link>
         ))}

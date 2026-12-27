@@ -2,7 +2,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export const BASE = "/perception/";
-export type ModelInfo = { id: string; name: string; about: string; imgsz: number };
+export type ModelInfo = {
+  id: string;
+  name: string;
+  about: string;
+  imgsz: number;
+};
 export type Moment = {
   type: "missed" | "false" | "switch" | "only";
   model: string;
@@ -49,7 +54,10 @@ export type Scene = SceneSummary & {
   paths: [number, number][][];
   events: Moment[];
   plan?: { matrix: number[]; width: number; length: number };
-  totals: Record<string, Partial<Record<"found" | "missed" | "false" | "identity_switches", number>>>;
+  totals: Record<
+    string,
+    Partial<Record<"found" | "missed" | "false" | "identity_switches", number>>
+  >;
   credit?: { by: string; license: string; url: string };
 };
 
@@ -87,7 +95,9 @@ export function useFrames(scene: Scene | null) {
       const rows = store.current.get(
         `${scene.id}/${String(Math.floor(number / scene.chunk_frames)).padStart(3, "0")}`,
       );
-      return Array.isArray(rows) ? (rows[number % scene.chunk_frames] ?? null) : null;
+      return Array.isArray(rows)
+        ? (rows[number % scene.chunk_frames] ?? null)
+        : null;
     },
     [scene],
   );

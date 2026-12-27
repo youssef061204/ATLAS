@@ -63,7 +63,10 @@ def suppress(boxes, scores, threshold):
     while len(order):
         i, order = order[0], order[1:]
         kept.append(i)
-        low, high = np.maximum(boxes[i, :2], boxes[order, :2]), np.minimum(boxes[i, 2:], boxes[order, 2:])
+        low, high = (
+            np.maximum(boxes[i, :2], boxes[order, :2]),
+            np.minimum(boxes[i, 2:], boxes[order, 2:]),
+        )
         shared = np.prod(np.clip(high - low, 0, None), axis=1)
         order = order[shared / (area[i] + area[order] - shared + 1e-9) <= threshold]
     return np.array(kept, dtype=int)
@@ -95,7 +98,9 @@ class Detector:
 
             self.runtime = "openvino"
             model = ov.Core().read_model(next(self.path.glob("*.xml")))
-            options = {"PERFORMANCE_HINT": "LATENCY"} | ({"INFERENCE_NUM_THREADS": threads} if threads else {})
+            options = {"PERFORMANCE_HINT": "LATENCY"} | (
+                {"INFERENCE_NUM_THREADS": threads} if threads else {}
+            )
             compiled = ov.compile_model(model, "CPU", options)
             self.shape = tuple(model.input().shape[2:])
             self.forward = lambda tensor: compiled(tensor)[0]
@@ -107,7 +112,9 @@ class Detector:
             options = ort.SessionOptions()
             options.intra_op_num_threads = threads or 0
             wanted = ["CUDAExecutionProvider"] if device != "cpu" else []
-            providers = [p for p in wanted if p in ort.get_available_providers()] + ["CPUExecutionProvider"]
+            providers = [p for p in wanted if p in ort.get_available_providers()] + [
+                "CPUExecutionProvider"
+            ]
             session = ort.InferenceSession(str(self.path), options, providers=providers)
             self.shape = tuple(session.get_inputs()[0].shape[2:])
             name = session.get_inputs()[0].name
@@ -149,12 +156,22 @@ def export(weights, folder, shape, calibration=()):
     folder.mkdir(parents=True, exist_ok=True)
     source = YOLO(str(weights))
     names = {int(k): v for k, v in source.names.items()}
-    made = Path(source.export(format="onnx", imgsz=list(shape), dynamic=False, simplify=False, device="cpu"))
+    made = Path(
+        source.export(format="onnx", imgsz=list(shape), dynamic=False, simplify=False, device="cpu")
+    )
     onnx_path = folder / "model.onnx"
     made.replace(onnx_path)
-    base = {"names": names, "input": [1, 3, *shape], "contract": CONTRACT, "source_sha256": digest(weights),
-            "torch": torch.__version__, "openvino": ov.__version__}
-    onnx_path.with_suffix(".json").write_text(json.dumps(base | {"precision": "FP32", "sha256": digest(onnx_path)}, indent=1))
+    base = {
+        "names": names,
+        "input": [1, 3, *shape],
+        "contract": CONTRACT,
+        "source_sha256": digest(weights),
+        "torch": torch.__version__,
+        "openvino": ov.__version__,
+    }
+    onnx_path.with_suffix(".json").write_text(
+        json.dumps(base | {"precision": "FP32", "sha256": digest(onnx_path)}, indent=1)
+    )
     model = ov.convert_model(onnx_path)
     variants = {"openvino-fp32": (model, False), "openvino-fp16": (model, True)}
     if calibration:
@@ -163,15 +180,30 @@ def export(weights, folder, shape, calibration=()):
         data = nncf.Dataset(list(calibration), lambda image: letterbox(image, shape)[0])
         # The last block turns features into pixel coordinates; rounding those to 8 bits ruins localisation.
         last = f".*model\\.{len(source.model.model) - 1}/(?!cv).*"
-        variants["openvino-int8"] = (nncf.quantize(ov.convert_model(onnx_path), data, subset_size=len(calibration),
-                                                   preset=nncf.QuantizationPreset.MIXED,
-                                                   ignored_scope=nncf.IgnoredScope(patterns=[last], validate=False)), False)
+        variants["openvino-int8"] = (
+            nncf.quantize(
+                ov.convert_model(onnx_path),
+                data,
+                subset_size=len(calibration),
+                preset=nncf.QuantizationPreset.MIXED,
+                ignored_scope=nncf.IgnoredScope(patterns=[last], validate=False),
+            ),
+            False,
+        )
     for name, (graph, half) in variants.items():
         target = folder / name
         target.mkdir(exist_ok=True)
         ov.save_model(graph, target / "model.xml", compress_to_fp16=half)
-        (target / "manifest.json").write_text(json.dumps(
-            base | {"precision": name.split("-")[1].upper(), "calibration_images": len(calibration) if "int8" in name else 0}, indent=1))
+        (target / "manifest.json").write_text(
+            json.dumps(
+                base
+                | {
+                    "precision": name.split("-")[1].upper(),
+                    "calibration_images": len(calibration) if "int8" in name else 0,
+                },
+                indent=1,
+            )
+        )
     return folder
 
 
@@ -184,7 +216,9 @@ class Tracker:
         from ultralytics.utils import ROOT, YAML
 
         settings = YAML.load(ROOT / f"cfg/trackers/{kind}.yaml") | changes | {"device": "cpu"}
-        self.tracker = {"bytetrack": BYTETracker, "botsort": BOTSORT}[kind](SimpleNamespace(**settings))
+        self.tracker = {"bytetrack": BYTETracker, "botsort": BOTSORT}[kind](
+            SimpleNamespace(**settings)
+        )
         self.tracker.reset_id()
 
     def update(self, detections, image=None):
@@ -262,7 +296,10 @@ class Pipeline:
                 self._put(position + 1, None)
 
     def run(self, frames):
-        threads = [threading.Thread(target=self._run, args=(i,), daemon=True) for i in range(len(self.stages))]
+        threads = [
+            threading.Thread(target=self._run, args=(i,), daemon=True)
+            for i in range(len(self.stages))
+        ]
         for thread in threads:
             thread.start()
         began, count, source = time.perf_counter(), 0, iter(frames)
@@ -282,7 +319,14 @@ class Pipeline:
         if self.error is not None:
             raise self.error
         seconds = time.perf_counter() - began
-        spread = lambda values: {f"p{q}": round(float(np.percentile(values, q)), 2) for q in (50, 95)} if values else None
+
+        def spread(values):
+            return (
+                {f"p{q}": round(float(np.percentile(values, q)), 2) for q in (50, 95)}
+                if values
+                else None
+            )
+
         return {
             "mode": f"real time at {self.fps} fps" if self.fps else "offline, every frame",
             "frames_read": count,
@@ -292,5 +336,8 @@ class Pipeline:
             "fps": round(len(self.delay) / seconds, 2),
             "stage_ms": {name: spread(values) for name, values in self.timings.items()},
             "delay_ms": spread(self.delay),
-            "queue_depth": {name: {"mean": round(float(np.mean(v)), 2), "max": int(max(v))} for name, v in self.depths.items()},
+            "queue_depth": {
+                name: {"mean": round(float(np.mean(v)), 2), "max": int(max(v))}
+                for name, v in self.depths.items()
+            },
         }
