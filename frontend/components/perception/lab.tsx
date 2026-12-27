@@ -403,7 +403,7 @@ export function PerceptionLab() {
   return (
     <div className={css.lab} ref={root}>
       <TopBar />
-      <h1 className={css.unseen}>Compare traffic detectors on real footage</h1>
+      <h1 className="sr-only">Compare traffic detectors on real footage</h1>
       <div className={css.bar}>
         <div className={css.scenes} role="group" aria-label="Scene">
           {(index?.scenes ?? []).map((s) => (
