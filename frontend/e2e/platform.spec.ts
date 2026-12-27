@@ -1,21 +1,19 @@
 import { expect, test } from "@playwright/test";
 
-test("landing communicates real video and opens the synchronized experiment", async ({
+test("landing plays real footage and opens the measured results", async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "See real traffic.",
-  );
-  await page
-    .getByRole("link", { name: "Launch Video Demo", exact: true })
-    .first()
-    .click();
   await expect(
-    page.getByRole("heading", { name: "Real video. Measured reconstruction." }),
-  ).toBeVisible();
+    page.getByRole("group", { name: "Scene" }).getByRole("button"),
+  ).toHaveCount(3);
+  await page.getByRole("button", { name: "Next frame" }).click();
+  await expect(page.getByLabel(/^Traffic footage:/)).toBeVisible();
+  await page.getByRole("link", { name: "Results", exact: true }).click();
+  await expect(page).toHaveURL(/\/perception\/results$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

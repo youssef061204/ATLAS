@@ -75,25 +75,14 @@ test.skip(
   "Needs prepared actual city evidence",
 );
 
-test("landing offers all five real corridors and preserves the selected city", async ({
-  page,
-}) => {
+test("the selected city is kept across pages and reloads", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
-  const choices = page.getByRole("group", { name: "Choose a city" });
-  await expect(choices.getByRole("button")).toHaveCount(5);
-  await choices.getByRole("button", { name: /London/ }).click();
-  await expect(choices.getByRole("button", { name: /London/ })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await expect(
-    page.getByRole("group", {
-      name: "Imported OSM corridor and simulated signal states",
-    }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "Explore London", exact: true }).click();
+  await page.goto("/cities");
+  const choice = page.getByLabel("Select city", { exact: true });
+  await expect(choice.getByRole("option")).toHaveCount(5);
+  await choice.selectOption("london");
+  await page.getByRole("link", { name: "Digital twin", exact: true }).click();
   await expect(
     page.getByLabel("Intelligence city", { exact: true }),
   ).toHaveValue("london");
