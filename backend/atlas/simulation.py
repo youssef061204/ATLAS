@@ -1,6 +1,7 @@
 """Seeded single-lane intersection with car following and protected two-phase signals."""
 
 from dataclasses import dataclass
+from math import sqrt
 
 import numpy as np
 
@@ -9,13 +10,15 @@ from .schemas import SimulationConfig
 DIRECTIONS = ["N", "E", "S", "W"]
 DT = 0.5
 STOP_LINE = -10.0
+SPEED_UP = 2.0 * DT  # largest change in speed per step
+SLOW_DOWN = -3.5 * DT
 EXIT = 80.0
 FREE_SPEED = 12.0
 LENGTH = 4.5
 GAP = 2.5
 
 
-@dataclass
+@dataclass(slots=True)
 class Vehicle:
     id: int
     approach: int
@@ -52,6 +55,9 @@ def arrivals(settings: SimulationConfig):
 def simulate(settings: SimulationConfig, policy: str, greens=None, record=True):
     schedule, pedestrian_schedule = arrivals(settings)
     vehicles = []
+    # Vehicles never overtake, so each lane stays ordered from the stop line backwards.
+    lanes = [[], [], [], []]
+    standing = [0, 0, 0, 0]
     complete = []
     pending = [[], [], [], []]
     ped_pending = [[], []]
@@ -73,18 +79,14 @@ def simulate(settings: SimulationConfig, policy: str, greens=None, record=True):
             ped_pending[crossing].append(arrival)
             ped_cursor += 1
         for approach in range(4):
-            lane = [v for v in vehicles if v.approach == approach]
-            if pending[approach] and (
-                not lane or min(v.position for v in lane) > -80 + LENGTH + GAP
-            ):
+            lane = lanes[approach]
+            if pending[approach] and (not lane or lane[-1].position > -80 + LENGTH + GAP):
                 entering = pending[approach].pop(0)
                 entering.delay += max(0, t - entering.arrival)
                 vehicles.append(entering)
-        queues = [
-            sum(v.approach == i and v.velocity < 0.5 and v.position < STOP_LINE for v in vehicles)
-            + len(pending[i])
-            for i in range(4)
-        ]
+                lane.append(entering)
+                standing[approach] += 1
+        queues = [standing[i] + len(pending[i]) for i in range(4)]
         green_elapsed = t - phase_started
         if clearance:
             if t - clearance_start >= settings.yellow + settings.all_red:
@@ -109,42 +111,64 @@ def simulate(settings: SimulationConfig, policy: str, greens=None, record=True):
             pedestrian_waits.extend(t - a for a in ped_pending[phase])
             ped_pending[phase].clear()
         for approach in range(4):
-            lane = sorted(
-                (v for v in vehicles if v.approach == approach), key=lambda v: -v.position
-            )
-            for index, v in enumerate(lane):
-                lead = lane[index - 1] if index else None
-                target = FREE_SPEED
-                obstacle = lead.position - LENGTH - GAP if lead else float("inf")
-                allowed = not clearance and approach % 2 == phase
-                if not allowed and v.position <= STOP_LINE:
-                    obstacle = min(obstacle, STOP_LINE)
-                distance = max(obstacle - v.position, 0)
-                target = min(target, float(np.sqrt(2 * 2.5 * distance)))
-                if distance < 0.3:
-                    target = 0
-                change = np.clip(target - v.velocity, -3.5 * DT, 2.0 * DT)
-                v.velocity = max(0, float(v.velocity + change))
-                travel = min(v.velocity * DT, distance)
-                v.position += travel
-                if travel < v.velocity * DT:
-                    v.velocity = travel / DT
-                v.delay += DT * (1 - v.velocity / FREE_SPEED)
-                is_stopped = v.velocity < 0.5
-                if is_stopped and not v.was_stopped and t - v.arrival > 3:
-                    v.stops += 1
-                v.was_stopped = is_stopped
-        exited = [v for v in vehicles if v.position > EXIT]
-        complete.extend(exited)
-        vehicles = [v for v in vehicles if v.position <= EXIT]
+            held = clearance or approach % 2 != phase
+            limit = float("inf")
+            queued = 0
+            # Plain comparisons: this runs once per vehicle per step for every candidate timing.
+            for v in lanes[approach]:
+                position, velocity = v.position, v.velocity
+                obstacle = STOP_LINE if held and position <= STOP_LINE < limit else limit
+                distance = obstacle - position
+                if distance < 0:
+                    distance = 0
+                if distance < 0.3 and velocity == 0 and v.was_stopped:
+                    # Standing in the queue: only the delay grows.
+                    v.velocity = 0
+                    v.delay += DT
+                    if position < STOP_LINE:
+                        queued += 1
+                    limit = position - LENGTH - GAP
+                    continue
+                target = 0 if distance < 0.3 else sqrt(2 * 2.5 * distance)
+                if target > FREE_SPEED:
+                    target = FREE_SPEED
+                change = target - velocity
+                if change > SPEED_UP:
+                    velocity += SPEED_UP
+                else:
+                    velocity += change if change > SLOW_DOWN else SLOW_DOWN
+                    if velocity <= 0:
+                        velocity = 0
+                travel = velocity * DT
+                if distance < travel:
+                    travel = distance
+                    velocity = travel / DT
+                position += travel
+                v.position = position
+                v.velocity = velocity
+                v.delay += DT * (1 - velocity / FREE_SPEED)
+                if velocity < 0.5:
+                    if not v.was_stopped and t - v.arrival > 3:
+                        v.stops += 1
+                    v.was_stopped = True
+                    if position < STOP_LINE:
+                        queued += 1
+                else:
+                    v.was_stopped = False
+                limit = position - LENGTH - GAP
+            standing[approach] = queued
+        if any([lane and lane[0].position > EXIT for lane in lanes]):
+            complete.extend(v for v in vehicles if v.position > EXIT)
+            vehicles = [v for v in vehicles if v.position <= EXIT]
+            lanes = [[v for v in lane if v.position <= EXIT] for lane in lanes]
         total_queue = sum(queues)
         max_queue = max(max_queue, total_queue)
-        active = complete + vehicles + [v for lane in pending for v in lane]
-        delay = sum(v.delay for v in active) + sum(
-            max(0, t - v.arrival) for lane in pending for v in lane
-        )
-        waiting = pedestrian_waits + [t - a for lane in ped_pending for a in lane]
         if record and step % 2 == 0:
+            active = complete + vehicles + [v for lane in pending for v in lane]
+            delay = sum(v.delay for v in active) + sum(
+                max(0, t - v.arrival) for lane in pending for v in lane
+            )
+            waiting = pedestrian_waits + [t - a for lane in ped_pending for a in lane]
             frames.append(
                 {
                     "t": t,
@@ -178,6 +202,7 @@ def simulate(settings: SimulationConfig, policy: str, greens=None, record=True):
         max(0, settings.duration - v.arrival) for lane in pending for v in lane
     )
     all_waits = pedestrian_waits + [settings.duration - a for lane in ped_pending for a in lane]
+    not_entered = {v.id for lane in pending for v in lane}
     metrics = {
         "delay": round(total_delay / max(len(all_vehicles), 1), 3),
         "throughput": len(complete),
@@ -197,7 +222,7 @@ def simulate(settings: SimulationConfig, policy: str, greens=None, record=True):
                     np.mean(
                         [
                             v.delay
-                            + (max(0, settings.duration - v.arrival) if v in pending[i] else 0)
+                            + (max(0, settings.duration - v.arrival) if v.id in not_entered else 0)
                             for v in all_vehicles
                             if v.approach == i
                         ]

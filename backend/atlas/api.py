@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 import cv2
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from prometheus_client import REGISTRY, Counter, Gauge, Histogram, generate_latest
 
 from . import config, db, execution_v5, operations
@@ -373,7 +373,8 @@ async def simulations(body: SimulationConfig):
         body = body.model_copy(update={"demand": [min(1.5, c / duration) for c in counts]})
     payload = await asyncio.to_thread(optimize, body)
     payload["id"] = db.save_run("optimization", payload)
-    return payload
+    # Already plain JSON values: skip FastAPI's per-value conversion of the whole replay.
+    return JSONResponse(payload)
 
 
 @app.get("/api/simulations/{run_id}")

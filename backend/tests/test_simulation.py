@@ -1,6 +1,10 @@
+import gzip
+import json
+
 import pytest
+from atlas import config
 from atlas.schemas import SimulationConfig
-from atlas.simulation import arrivals, simulate
+from atlas.simulation import arrivals, optimize, simulate
 
 
 def test_seed_reproduces_complete_trajectories_and_demand():
@@ -60,3 +64,31 @@ def test_delay_retains_insertion_wait_after_burst_vehicles_enter(monkeypatch):
     # One-second frame sampling overestimates entry time by at most one second.
     minimum_delay = sum(max(0, t - 1) for t in first_visible.values()) / 12
     assert run["metrics"]["delay"] >= minimum_delay
+
+
+def test_signal_search_reproduces_the_published_replay():
+    published = json.loads(
+        gzip.decompress((config.ROOT / "artifacts/demo/simulation.json.gz").read_bytes())
+    )
+    result = json.loads(json.dumps(optimize(SimulationConfig(**published["settings"]))))
+    assert result == {key: value for key, value in published.items() if key != "id"}
+
+
+@pytest.mark.parametrize(
+    ("policy", "greens", "delay", "throughput", "max_queue", "stops"),
+    [("adaptive", None, 206.959, 518, 1076, 0.259), ("atlas", [45, 20], 204.593, 535, 1070, 0.206)],
+)
+def test_oversaturated_demand_keeps_its_recorded_metrics(
+    policy, greens, delay, throughput, max_queue, stops
+):
+    settings = SimulationConfig(
+        seed=7, duration=600, demand=[0.9, 0.5, 0.7, 0.6], pedestrian_rate=0.2
+    )
+    metrics = simulate(settings, policy, greens)["metrics"]
+    assert metrics["delay"] == delay
+    assert metrics["throughput"] == throughput
+    assert metrics["max_queue"] == max_queue
+    assert metrics["stops"] == stops
+    # Recording the replay must not change what the search sees.
+    unrecorded = simulate(settings, policy, greens, record=False)["metrics"]
+    assert unrecorded == {**metrics, "mean_queue": None}
