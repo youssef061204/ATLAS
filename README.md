@@ -13,7 +13,7 @@ ATLAS turns traffic video into tracked vehicles, rebuilds the junction as a 3D s
 | Finding vehicles (UA-DETRAC, 4,260 frames, mAP@50) | **0.898** | |
 | Keeping the same ID on each vehicle (same frames, IDF1) | **0.793** | |
 | Whole video pipeline on a laptop CPU | **29.4 FPS** | |
-| Forecasting speed 5 minutes ahead (METR-LA, mean error) | **2.49 mph** | 2.81 mph if speed stays the same |
+| Forecasting speed 5 minutes ahead with a graph neural network (METR-LA, mean error) | **2.34 mph** | 2.81 mph if speed stays the same |
 | Average delay with ATLAS signal control (simulated, Cologne) | **20.5 s** | 59.9 s with fixed timing |
 
 **What doesn't work yet:** the simulated vehicles are not accurate enough to stand in for the real road (13.6 m average position error), and the signal controller lost to fixed timing when moved to a second city without tuning. The signal results are simulations, not street trials. [Methods and limits](#measured-evaluation).
@@ -24,7 +24,7 @@ Traffic footage becomes persistent object tracks, synchronized 3D replay, traffi
 
 ![ATLAS intersection workspace](artifacts/screenshots/workspace.png)
 
-**Real annotated traffic evaluation:** 4,260 frames across three complete, predeclared UA-DETRAC test sequences: **0.898 mAP@50**, **0.793 IDF1**, and **29.4 FPS** for the full CPU pipeline. METR-LA five-minute speed forecasting measured **2.490 mph MAE**, versus persistence **2.813**. These are scoped dataset results, not field trials. [Evaluation protocol and evidence](docs/real-world-evaluation.md).
+**Real annotated traffic evaluation:** 4,260 frames across three complete, predeclared UA-DETRAC test sequences: **0.898 mAP@50**, **0.793 IDF1**, and **29.4 FPS** for the full CPU pipeline. On METR-LA five-minute speed forecasting, the graph neural network measured **2.344 mph MAE**, versus **2.490** for the original ML model and **2.813** for persistence, all on the same test targets. These are scoped dataset results, not field trials. [Evaluation protocol and evidence](docs/real-world-evaluation.md) · [Graph model results and limits](docs/atlas-3-results.md).
 
 ## Measured evaluation
 
@@ -35,7 +35,8 @@ Real-world benchmarks (2026-10-05; Intel i7-14700HX, 15.71 GiB RAM, Windows, Pyt
 | Detection | UA-DETRAC selected three-camera test subset; merged vehicles | mAP@50 / mAP@50:95 | 0.898 / 0.626 |
 | Tracking | Same 4,260 frames; production ByteTrack; official TrackEval | IDF1 / HOTA / MOTA | 0.793 / 0.640 / 0.683 |
 | Analytics | Annotated active vehicle count | MAE / RMSE | 1.302 / 2.016 vehicles |
-| Forecasting | METR-LA, all 207 sensors, chronological test | 5 / 10 / 15 min ML MAE | 2.490 / 2.895 / 3.214 mph |
+| Forecasting, graph neural network | METR-LA, all 207 sensors, chronological test; one training seed | 5 / 15 / 30 min MAE | 2.344 / 2.975 / 3.547 mph |
+| Forecasting, original ML model | Same sensors and test period | 5 / 10 / 15 min MAE | 2.490 / 2.895 / 3.214 mph |
 | Systems | Actual UA-DETRAC footage; full processing and persistence | FPS / inference p95 | 29.4 / 35.7 ms |
 | Signal control | RESCO Cologne1 real-world-derived simulation; three held-out seeds | Mean delay (seconds) | ATLAS 66.45; fixed 57.45; max-pressure 37.99 |
 
