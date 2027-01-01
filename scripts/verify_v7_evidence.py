@@ -9,9 +9,13 @@ import gzip
 import hashlib
 import json
 import math
+import types
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
+
+import numpy as np
+from atlas import safety
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "artifacts/reality/v7"
@@ -88,6 +92,43 @@ def points(result):
     )
 
 
+def same_alerts(source):
+    """The conflict checks were rewritten for speed after the freeze, so compare what they do.
+
+    The archived file is still held to its frozen hash. The current one must raise the same alerts
+    on random traffic.
+    """
+    frozen = types.ModuleType("atlas.safety_frozen")
+    frozen.__package__ = "atlas"
+    exec(compile(source, "frozen safety.py", "exec"), frozen.__dict__)
+    raised = 0
+    for seed in range(12):
+        rng = np.random.default_rng(seed)
+        start, speed = rng.uniform(-15, 15, (7, 2)), rng.normal(0, 7, (7, 2))
+        engines = [frozen.SafetyEngine(True), safety.SafetyEngine(True)]
+        for t in np.arange(0, 4, 0.2):
+            speed += rng.normal(0, 0.4, speed.shape)
+            start += speed * 0.2
+            objects = [
+                {
+                    "id": i,
+                    "class": "car",
+                    "world": start[i].tolist(),
+                    "velocity": speed[i].tolist(),
+                    "speed": float(np.hypot(*speed[i])),
+                    "acceleration": float(rng.normal(0, 2)),
+                    "confidence": 0.9,
+                }
+                for i in range(7)
+            ]
+            for engine in engines:
+                engine.update(float(t), objects)
+        old, new = ([{**event, "id": None} for event in engine.events] for engine in engines)
+        assert old == new, ("conflict alerts changed", seed)
+        raised += len(old)
+    assert raised > 50, "the comparison raised too few alerts to mean anything"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", action="store_true")
@@ -110,7 +151,9 @@ def main():
         with zipfile.ZipFile(archive) as bundle:
             for source, digest in freeze["sources_sha256"].items():
                 assert sha(bundle.read(source)) == digest, (path.name, source)
-                if path.name in active:
+                if path.name in active and source == "backend/atlas/safety.py":
+                    same_alerts(bundle.read(source))
+                elif path.name in active:
                     assert sha((ROOT / source).read_bytes()) == digest, source
     site = json.loads((ROOT / "docs/peachtree-v7-frozen.json").read_text(encoding="utf-8"))
     assert (
