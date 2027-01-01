@@ -1,5 +1,3 @@
-from itertools import combinations
-
 import numpy as np
 
 from .db import uid
@@ -46,6 +44,61 @@ def segment_pet(a0, a1, b0, b1):
     return abs(ta - tb)
 
 
+def path_bounds(segments):
+    """Bounding box and time span of each (id, start, end) segment, one row per segment."""
+    values = np.array(
+        [(*a["world"], *b["world"], a["t"], b["t"]) for _, a, b in segments], dtype=float
+    ).reshape(-1, 6)
+    ax, ay, bx, by, start, end = values.T
+    return np.column_stack(
+        (np.minimum(ax, bx), np.maximum(ax, bx), np.minimum(ay, by), np.maximum(ay, by), start, end)
+    )
+
+
+def crossing_candidates(bounds, new, limit=1.5):
+    """Pairs (i, j) where new segment i may cross earlier segment j within the PET limit.
+
+    A generous filter: paths whose boxes stay apart cannot cross. segment_pet decides the rest.
+    """
+    current = bounds[-new:, None, :]
+    # Far above the rounding error of the exact solution, far below a visible distance.
+    slack = 1e-6 * (1 + np.abs(bounds[:, :4]).max())
+    near = (
+        (current[..., 0] <= bounds[:, 1] + slack)
+        & (current[..., 1] >= bounds[:, 0] - slack)
+        & (current[..., 2] <= bounds[:, 3] + slack)
+        & (current[..., 3] >= bounds[:, 2] - slack)
+        & (current[..., 4] - bounds[:, 5] < limit + 1e-6)
+    )
+    first = len(bounds) - new
+    return [(int(i), int(j)) for i, j in np.argwhere(near) if j < first + i]
+
+
+def approaching_pairs(objects):
+    """Pairs that may pass the closest-approach screen, in combinations() order."""
+    if len(objects) < 2:
+        return
+    first, second = np.triu_indices(len(objects), 1)
+    position = np.array([o["world"] for o in objects], dtype=float)
+    velocity = np.array([o["velocity"] for o in objects], dtype=float)
+    dx, dy = (position[second] - position[first]).T
+    vx, vy = (velocity[second] - velocity[first]).T
+    vv = vx * vx + vy * vy
+    moving = vv > 0.99
+    t = np.zeros(len(vv))
+    np.divide(-(dx * vx + dy * vy), vv, out=t, where=moving)
+    # Generous limits; closest_approach repeats the test exactly.
+    slack = 1e-6 * (1 + np.hypot(dx, dy))
+    near = (
+        moving
+        & (t > 0.15 - slack)
+        & (t < 5 + slack)
+        & (np.hypot(dx + vx * t, dy + vy * t) < 3 + slack)
+    )
+    for i in np.flatnonzero(near):
+        yield objects[first[i]], objects[second[i]]
+
+
 class SafetyEngine:
     def __init__(self, calibrated, model=None):
         self.calibrated = calibrated
@@ -54,48 +107,52 @@ class SafetyEngine:
         self.last_alert = {}
         self.previous = {}
         self.segments = []
+        self.bounds = np.empty((0, 6))
 
     def update(self, t, objects):
         if not self.calibrated:
             return []
         emitted = []
+        self.bounds = self.bounds[t - self.bounds[:, 5] < 3]
         self.segments = [segment for segment in self.segments if t - segment[2]["t"] < 3]
+        moved = []
         for obj in objects:
             current = {**obj, "t": t}
             previous = self.previous.get(obj["id"])
             if previous and 0 < t - previous["t"] < 1:
-                for other_id, b0, b1 in self.segments:
-                    if other_id == obj["id"]:
-                        continue
-                    pet = segment_pet(previous, current, b0, b1)
-                    key = (*sorted((other_id, obj["id"])), "pet")
-                    if (
-                        pet is not None
-                        and 0.05 < pet < 1.5
-                        and t - self.last_alert.get(key, -100) > 5
-                    ):
-                        emitted.append(
-                            {
-                                "id": uid(),
-                                "t": round(t, 3),
-                                "participants": [other_id, obj["id"]],
-                                "type": "path_encroachment",
-                                "severity": "high" if pet < 0.5 else "medium",
-                                "ttc": None,
-                                "pet": round(pet, 3),
-                                "separation": None,
-                                "risk_score": round(1 - pet / 2, 3),
-                                "ml_score": None,
-                                "confidence": min(obj["confidence"], b1["confidence"]),
-                                "explanation": f"Tracks {other_id} and {obj['id']} crossed the same path point {pet:.2f} s apart. Center-point PET proxy; excludes body extents.",
-                                "trajectories": [previous, current, b0, b1],
-                            }
-                        )
-                        self.last_alert[key] = t
-                self.segments.append((obj["id"], previous, current))
+                moved.append((obj["id"], previous, current))
             self.previous[obj["id"]] = current
+        if moved:
+            self.segments += moved
+            self.bounds = np.concatenate((self.bounds, path_bounds(moved)))
+            for i, j in crossing_candidates(self.bounds, len(moved)):
+                object_id, a0, a1 = moved[i]
+                other_id, b0, b1 = self.segments[j]
+                if other_id == object_id:
+                    continue
+                pet = segment_pet(a0, a1, b0, b1)
+                key = (*sorted((other_id, object_id)), "pet")
+                if pet is not None and 0.05 < pet < 1.5 and t - self.last_alert.get(key, -100) > 5:
+                    emitted.append(
+                        {
+                            "id": uid(),
+                            "t": round(t, 3),
+                            "participants": [other_id, object_id],
+                            "type": "path_encroachment",
+                            "severity": "high" if pet < 0.5 else "medium",
+                            "ttc": None,
+                            "pet": round(pet, 3),
+                            "separation": None,
+                            "risk_score": round(1 - pet / 2, 3),
+                            "ml_score": None,
+                            "confidence": min(a1["confidence"], b1["confidence"]),
+                            "explanation": f"Tracks {other_id} and {object_id} crossed the same path point {pet:.2f} s apart. Center-point PET proxy; excludes body extents.",
+                            "trajectories": [a0, a1, b0, b1],
+                        }
+                    )
+                    self.last_alert[key] = t
         self.previous = {key: value for key, value in self.previous.items() if t - value["t"] < 3}
-        for a, b in combinations(objects, 2):
+        for a, b in approaching_pairs(objects):
             if a["speed"] < 0.5 and b["speed"] < 0.5:
                 continue
             ttc, separation, relative_speed = closest_approach(
