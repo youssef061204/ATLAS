@@ -16,9 +16,11 @@ import {
   Layers3,
   Radar,
   ScanLine,
+  Timer,
 } from "lucide-react";
 
 const links = [
+  ["/retime", "Retime a signal", Timer],
   ["/", "Compare detectors", Radar],
   ["/reality", "Traffic video", ScanLine],
   ["/cities", "Explore cities", CircleDot],

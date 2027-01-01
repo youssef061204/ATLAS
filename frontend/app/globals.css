@@ -3225,3 +3225,25 @@ code {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+@media print {
+  :root {
+    --bg: #fff;
+    --text: #111;
+    --muted: #333;
+    --line: #bbb;
+    --panel2: #fff;
+  }
+  .sidebar,
+  .topbar,
+  .app-footer {
+    display: none;
+  }
+  .main {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+  }
+  * {
+    print-color-adjust: exact;
+  }
+}

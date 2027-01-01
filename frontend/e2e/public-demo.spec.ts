@@ -24,6 +24,7 @@ test.describe("public-demo", () => {
         "/analytics",
         "/safety",
         "/forecast",
+        "/retime",
         "/optimization",
         "/benchmarks",
         "/about",

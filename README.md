@@ -1,12 +1,16 @@
 # ATLAS
 
-ATLAS turns traffic video into tracked vehicles, rebuilds the junction as a 3D simulation, and tests signal timings on it. The main results are measured on public datasets, and the ones that failed are shown too.
+ATLAS works out better timings for traffic signals. Give it a traffic count and it returns a day of signal plans that keep pedestrians' crossing time, ready to save or print. It also turns traffic video into tracked vehicles and a 3D simulation of the junction.
 
-**[Open the live demo](https://atlas-mu-murex.vercel.app/reality)** · [Walkthrough video](artifacts/portfolio/v8/walkthrough-v8.mp4) · [Benchmarks](https://atlas-mu-murex.vercel.app/benchmarks) · [Architecture](#architecture) · [Run it](#run-it)
+**[Retime a signal](https://atlas-mu-murex.vercel.app/retime)** · [Traffic video demo](https://atlas-mu-murex.vercel.app/reality) · [How retiming was tested](docs/retiming.md) · [Benchmarks](https://atlas-mu-murex.vercel.app/benchmarks) · [Architecture](#architecture) · [Run it](#run-it)
+
+**Tested on 421 Toronto junctions:** ATLAS planned each signal from an older city count, then ran the plan in the SUMO traffic simulator with the traffic from a newer count. Drivers waited **47.1 s on average, against 71.0 s** with a textbook plan made from the same count. The typical (median) hour went from 25.4 s to 21.2 s. ATLAS was better in 937 of 1,263 simulated hours and worse in 125. This is a simulation, not a street trial, and Toronto doesn't publish the timings it runs today.
 
 ![Actual Lankershim video with tracked vehicles beside the geographically grounded native SUMO reconstruction](artifacts/portfolio/v7/video-twin-v7.jpg)
 
 *Left: real footage with the vehicles ATLAS detected and tracked. Right: the simulation built from those tracks.*
+
+Other measured results:
 
 | What was measured | Result | Compared with |
 |---|---:|---:|
@@ -16,7 +20,7 @@ ATLAS turns traffic video into tracked vehicles, rebuilds the junction as a 3D s
 | Forecasting speed 5 minutes ahead with a graph neural network (METR-LA, mean error) | **2.34 mph** | 2.81 mph if speed stays the same |
 | Average delay with ATLAS signal control (simulated, Cologne) | **20.5 s** | 59.9 s with fixed timing |
 
-**What doesn't work yet:** the simulated vehicles are not accurate enough to stand in for the real road (13.6 m average position error), and the signal controller lost to fixed timing when moved to a second city without tuning. The signal results are simulations, not street trials. [Methods and limits](#measured-evaluation).
+**What doesn't work yet:** the simulated vehicles are not accurate enough to stand in for the real road (13.6 m average position error), and the live signal controller (separate from the retiming tool) lost to fixed timing when moved to a second city without tuning. The signal results are simulations, not street trials. [Methods and limits](#measured-evaluation).
 
 The public demo replays results computed earlier from real footage. New video and simulations run locally, without an LLM or an API key.
 
@@ -89,6 +93,8 @@ Manual setup: create a Python 3.11 virtual environment, install `pip install -e 
 If the sample host is unavailable, start the application without the demo initialization and upload your own MP4, WebM, MOV, AVI, or MKV. Upload limit: 250 MB; maximum duration: 30 minutes. Long recordings require proportionally more memory and processing time.
 
 ## Explore
+
+**Retime a signal:** pick one of 1,831 Toronto signals or upload a count, correct the lanes, enter the timing in use now, and save the new plan.
 
 1. **Intersection:** synchronized video, detection boxes, persistent IDs, selectable 3D objects, flow trails, density heatmap, play/pause, scrubbing, and playback speed.
 2. **Camera setup:** four road-plane control points, surveyed world coordinates, polygon regions, detector profile, resolution, sampling, confidence, and tracker. Saving reprocesses the source.

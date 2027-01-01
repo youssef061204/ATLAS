@@ -43,6 +43,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
         working-directory: frontend
+      - run: npm run test:unit
+        working-directory: frontend
       - run: npm run lint && npm run typecheck && npm run format:check && npm run build
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
@@ -54,7 +56,7 @@ jobs:
         env:
           NEXT_PUBLIC_DEMO_MODE: 'true'
           NEXT_PUBLIC_API_URL: ''
-      - run: npx playwright test e2e/cities.spec.ts e2e/intelligence.spec.ts e2e/public-demo.spec.ts e2e/ux-v4.spec.ts e2e/calibration-v5.spec.ts e2e/control-v5.spec.ts e2e/reality-v6.spec.ts e2e/reality-v7.spec.ts --workers=1
+      - run: npx playwright test e2e/cities.spec.ts e2e/intelligence.spec.ts e2e/public-demo.spec.ts e2e/ux-v4.spec.ts e2e/calibration-v5.spec.ts e2e/control-v5.spec.ts e2e/reality-v6.spec.ts e2e/reality-v7.spec.ts e2e/retime.spec.ts --workers=1
         working-directory: frontend
         env:
           ATLAS_PUBLIC_TEST: 'true'

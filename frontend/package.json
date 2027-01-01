@@ -9,6 +9,7 @@
     "lint": "eslint app components lib next.config.ts --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "playwright test",
+    "test:unit": "node --no-warnings --test lib/retime/*.test.ts",
     "format:check": "prettier --check app components lib e2e scripts *.ts *.mjs *.json"
   },
   "dependencies": {
